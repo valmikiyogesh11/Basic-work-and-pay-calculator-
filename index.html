@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172554">
+<title>My Shift Tracker</title>
+<style>
+:root{--navy:#172554;--blue:#2563eb;--bg:#f4f6fb;--card:#fff;--muted:#64748b;--line:#e2e8f0;--green:#15803d;--amber:#b45309;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#0f172a;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--navy);color:white;padding:24px 18px 28px;border-radius:0 0 24px 24px}
+header .eyebrow{opacity:.75;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+header h1{margin:7px 0 4px;font-size:26px}header p{margin:0;color:#cbd5e1;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px 14px 90px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:-10px}
+.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 2px 8px #0f172a08}
+.stat small{color:var(--muted);display:block;font-size:12px}.stat strong{display:block;font-size:23px;margin-top:5px}
+.panel{margin-top:14px}.panel h2{font-size:17px;margin:0 0 12px}
+.tabs{display:flex;gap:7px;margin:16px 0 12px;overflow:auto}
+.tabs button{border:1px solid var(--line);background:white;border-radius:999px;padding:9px 14px;color:#334155;white-space:nowrap}
+.tabs button.active{background:var(--navy);color:white;border-color:var(--navy)}
+label{display:block;font-size:12px;color:#475569;margin:10px 0 5px}
+input,select{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:white;font:inherit;color:#0f172a}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:0;border-radius:11px;background:var(--blue);color:white;padding:12px 15px;font-weight:650;font-size:14px;cursor:pointer}
+.btn.secondary{background:#e2e8f0;color:#0f172a}.btn.danger{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.shift{border:1px solid var(--line);border-radius:13px;padding:13px;margin:9px 0;background:#fff}
+.shift-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.shift strong{font-size:14px}.muted{color:var(--muted);font-size:12px;margin-top:4px}
+.pill{font-size:11px;padding:4px 8px;border-radius:99px;background:#e0e7ff;color:#3730a3;white-space:nowrap}
+.pill.completed{background:#dcfce7;color:#166534}.pill.paid{background:#f1f5f9;color:#334155}
+.shift-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
+.shift-bottom button{border:0;background:transparent;color:#475569;padding:5px;font-size:12px}
+.week-row{display:flex;justify-content:space-between;gap:8px;margin:12px 0 6px;font-size:13px}
+.track{height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden}.fill{height:100%;background:#2563eb;border-radius:99px}
+.note{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:11px;font-size:12px;line-height:1.45;margin-top:12px}
+.empty{text-align:center;color:var(--muted);padding:22px 8px;font-size:13px}
+.hidden{display:none!important}
+footer{text-align:center;color:#94a3b8;font-size:11px;padding:20px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Your personal work planner</div><h1>My Shift Tracker</h1><p>Keep shifts, weekly hours and estimated pay in one place.</p></header>
+<main>
+  <section class="stats">
+    <div class="stat"><small>This week's hours</small><strong id="statHours">0.0h</strong></div>
+    <div class="stat"><small>Weekly target</small><strong id="statTarget">16h</strong></div>
+    <div class="stat"><small>This month's pay</small><strong id="statPay">£0.00</strong></div>
+    <div class="stat"><small>Shifts logged</small><strong id="statShifts">0</strong></div>
+  </section>
+  <div class="tabs">
+    <button class="active" data-tab="shifts">My shifts</button>
+    <button data-tab="add">＋ Add shift</button>
+    <button data-tab="summary">Weekly summary</button>
+    <button data-tab="settings">Pay settings</button>
+  </div>
+
+  <section id="shifts" class="panel">
+    <h2>Shift list</h2>
+    <div class="grid2">
+      <div><label for="monthFilter">Filter by month</label><input type="month" id="monthFilter"></div>
+      <div><label for="statusFilter">Status</label><select id="statusFilter"><option value="all">All shifts</option><option value="planned">Planned</option><option value="completed">Completed</option><option value="paid">Paid</option></select></div>
+    </div>
+    <div id="shiftList"></div>
+  </section>
+
+  <section id="add" class="panel hidden">
+    <h2 id="formTitle">Add a shift</h2>
+    <form id="shiftForm">
+      <input type="hidden" id="editId">
+      <label for="shiftDate">Date</label><input id="shiftDate" type="date" required>
+      <div class="grid2">
+        <div><label for="startTime">Start time</label><input id="startTime" type="time" required></div>
+        <div><label for="endTime">Finish time</label><input id="endTime" type="time" required></div>
+      </div>
+      <div class="grid2">
+        <div><label for="breakMins">Unpaid break (minutes)</label><input id="breakMins" type="number" min="0" step="5" value="0"></div>
+        <div><label for="shiftStatus">Status</label><select id="shiftStatus"><option value="planned">Planned</option><option value="completed">Completed</option><option value="paid">Paid</option></select></div>
+      </div>
+      <label for="shiftNotes">Notes (optional)</label><input id="shiftNotes" type="text" placeholder="e.g. evening shift, swapped shift">
+      <div class="actions"><button class="btn" type="submit">Save shift</button><button class="btn secondary" type="button" id="cancelEdit">Clear</button></div>
+    </form>
+  </section>
+
+  <section id="summary" class="panel hidden">
+    <h2>Weekly summary</h2>
+    <p class="muted">Weeks run Monday to Sunday. Hours above your weekly target are counted as extra.</p>
+    <div id="weekList"></div>
+  </section>
+
+  <section id="settings" class="panel hidden">
+    <h2>Pay and target settings</h2>
+    <label for="targetHours">Weekly normal-hours target</label><input id="targetHours" type="number" min="0" step=".5" value="16">
+    <div class="grid2">
+      <div><label for="normalRate">Normal hourly rate (£)</label><input id="normalRate" type="number" min="0" step=".01" value="12.71"></div>
+      <div><label for="extraRate">Extra hourly rate (£)</label><input id="extraRate" type="number" min="0" step=".01" value="7"></div>
+    </div>
+    <div class="note">Your extra rate is currently set to £7.00 because that was the figure discussed earlier. Please verify it with your payslip or employer: £7/hour is below the UK National Minimum Wage for most adult workers. This tracker estimates pay only; it does not calculate tax or National Insurance.</div>
+    <div class="actions"><button class="btn" id="saveSettings">Save settings</button><button class="btn secondary" id="exportCsv">Export shifts (CSV)</button></div>
+    <p class="muted">Your records are saved in this browser on this device. Export a CSV backup regularly, especially before changing or clearing your browser.</p>
+  </section>
+  <footer>Private to this browser · No account required</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const STORE='myShiftTracker.v1';
+let state={shifts:[],settings:{target:16,normal:12.71,extra:7}};
+try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');if(saved){state={...state,...saved};state.settings={...{target:16,normal:12.71,extra:7},...(saved.settings||{})}}}catch(e){}
+const money=n=>'£'+Number(n||0).toFixed(2);
+const hours=n=>Number(n||0).toFixed(1)+'h';
+function save(){localStorage.setItem(STORE,JSON.stringify(state));render()}
+function duration(s){let [sh,sm]=s.start.split(':').map(Number),[eh,em]=s.end.split(':').map(Number);let mins=eh*60+em-(sh*60+sm);if(mins<0)mins+=1440;return Math.max(0,mins-Number(s.breakMins||0))/60}
+function monday(date){let d=new Date(date+'T12:00:00');let day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.toISOString().slice(0,10)}
+function dateLabel(d){return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+function weeklyGroups(){let g={};state.shifts.forEach(s=>{let k=monday(s.date);(g[k]??=[]).push(s)});return Object.entries(g).sort((a,b)=>b[0].localeCompare(a[0]))}
+function weekPay(list){let total=list.filter(s=>s.status!=='planned').reduce((a,s)=>a+duration(s),0);let normal=Math.min(total,Number(state.settings.target));let extra=Math.max(0,total-normal);return {total,normal,extra,pay:normal*Number(state.settings.normal)+extra*Number(state.settings.extra)}}
+function render(){
+ const now=new Date(),today=now.toISOString().slice(0,10),wk=monday(today),month=today.slice(0,7);
+ const current=state.shifts.filter(s=>monday(s.date)===wk);const p=weekPay(current);
+ $('statHours').textContent=hours(p.total);$('statTarget').textContent=hours(state.settings.target);
+ const monthly=state.shifts.filter(s=>s.date.startsWith(month));$('statPay').textContent=money(weeklyGroups().filter(([k])=>k.slice(0,7)<=month).reduce((sum,[k,arr])=>sum+(k.slice(0,7)===month?weekPay(arr).pay:0),0));
+ $('statShifts').textContent=state.shifts.length;
+ $('targetHours').value=state.settings.target;$('normalRate').value=state.settings.normal;$('extraRate').value=state.settings.extra;
+ const mf=$('monthFilter').value,sf=$('statusFilter').value;
+ let list=[...state.shifts].sort((a,b)=>b.date.localeCompare(a.date)||b.start.localeCompare(a.start)).filter(s=>(!mf||s.date.startsWith(mf))&&(sf==='all'||s.status===sf));
+ $('shiftList').innerHTML=list.length?list.map(s=>`<div class="shift"><div class="shift-top"><div><strong>${dateLabel(s.date)}</strong><div class="muted">${s.start}–${s.end} · ${Number(s.breakMins||0)} min break</div>${s.notes?`<div class="muted">${esc(s.notes)}</div>`:''}</div><span class="pill ${s.status}">${s.status}</span></div><div class="shift-bottom"><strong>${hours(duration(s))} paid time</strong><div><button onclick="editShift('${s.id}')">Edit</button><button onclick="changeStatus('${s.id}')">Next status</button><button onclick="deleteShift('${s.id}')">Delete</button></div></div></div>`).join(''):'<div class="empty">No shifts yet. Add your first shift to get started.</div>';
+ $('weekList').innerHTML=weeklyGroups().length?weeklyGroups().map(([k,arr])=>{let x=weekPay(arr),end=new Date(k+'T12:00:00');end.setDate(end.getDate()+6);let pct=Math.min(100,x.total/Math.max(.1,Number(state.settings.target))*100);return `<div class="shift"><div class="shift-top"><strong>${dateLabel(k)} – ${dateLabel(end.toISOString().slice(0,10))}</strong><span class="pill">${hours(x.total)}</span></div><div class="week-row"><span>Target ${hours(state.settings.target)}</span><strong>${hours(Math.max(0,x.total-state.settings.target))} extra</strong></div><div class="track"><div class="fill" style="width:${pct}%"></div></div><div class="week-row"><span>Normal: ${hours(x.normal)} · Extra: ${hours(x.extra)}</span><strong>${money(x.pay)}</strong></div></div>`}).join(''):'<div class="empty">Your weekly summaries will appear here.</div>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tab(name){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['shifts','add','summary','settings'].forEach(id=>$(id).classList.toggle('hidden',id!==name))}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
+$('shiftForm').addEventListener('submit',e=>{e.preventDefault();let id=$('editId').value;let s={id:id||String(Date.now()),date:$('shiftDate').value,start:$('startTime').value,end:$('endTime').value,breakMins:Number($('breakMins').value||0),status:$('shiftStatus').value,notes:$('shiftNotes').value.trim()};if(duration(s)<=0){alert('Please check the shift times and break duration.');return}if(id)state.shifts=state.shifts.map(x=>x.id===id?s:x);else state.shifts.push(s);clearForm();tab('shifts');save()});
+function clearForm(){$('shiftForm').reset();$('editId').value='';$('breakMins').value=0;$('formTitle').textContent='Add a shift'}
+$('cancelEdit').onclick=clearForm;
+window.editShift=id=>{let s=state.shifts.find(x=>x.id===id);if(!s)return;$('editId').value=s.id;$('shiftDate').value=s.date;$('startTime').value=s.start;$('endTime').value=s.end;$('breakMins').value=s.breakMins;$('shiftStatus').value=s.status;$('shiftNotes').value=s.notes||'';$('formTitle').textContent='Edit shift';tab('add')};
+window.deleteShift=id=>{if(confirm('Delete this shift?')){state.shifts=state.shifts.filter(s=>s.id!==id);save()}};
+window.changeStatus=id=>{let s=state.shifts.find(x=>x.id===id);if(!s)return;s.status=({planned:'completed',completed:'paid',paid:'planned'})[s.status];save()};
+$('monthFilter').onchange=render;$('statusFilter').onchange=render;
+$('saveSettings').onclick=()=>{state.settings={target:Number($('targetHours').value),normal:Number($('normalRate').value),extra:Number($('extraRate').value)};save();alert('Settings saved.')};
+$('exportCsv').onclick=()=>{let rows=[['Date','Start','Finish','Break minutes','Paid hours','Status','Notes'],...state.shifts.map(s=>[s.date,s.start,s.end,s.breakMins,duration(s).toFixed(2),s.status,s.notes||''])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='my-shifts.csv';a.click();URL.revokeObjectURL(a.href)};
+$('monthFilter').value=new Date().toISOString().slice(0,7);render();
+</script>
+</body></html>
